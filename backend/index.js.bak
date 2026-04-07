@@ -1,0 +1,25 @@
+const express = require('express');
+require('dotenv').config();
+const pool = require('./db');
+const app = express();
+app.use(express.json());
+
+app.get('/', (req, res) => res.send('API running'));
+
+app.get('/products', async (req, res) => {
+  const [rows] = await pool.query('SELECT * FROM products');
+  res.json(rows);
+});
+
+app.post('/products', async (req, res) => {
+  const { product_code, name, description, quantity_available } = req.body;
+  const [result] = await pool.query(
+    'INSERT INTO products (product_code,name,description,quantity_available) VALUES (?,?,?,?)',
+    [product_code, name, description || null, quantity_available || 0]
+  );
+  const [row] = await pool.query('SELECT * FROM products WHERE product_id=?', [result.insertId]);
+  res.status(201).json(row[0]);
+});
+
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => console.log('Server on', PORT));
